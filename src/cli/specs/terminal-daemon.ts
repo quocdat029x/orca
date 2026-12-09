@@ -26,5 +26,31 @@ export const TERMINAL_DAEMON_COMMAND_SPECS: CommandSpec[] = [
       'The host re-checks that the daemon is still the one reported by status before stopping it, and refuses otherwise.'
     ],
     examples: ['orca terminal-daemon restart --yes']
+  },
+  {
+    path: ['terminal-daemon', 'legacy', 'list'],
+    summary:
+      'List terminal daemons from older Orca versions and what a reap would do to each (dry run)',
+    usage: 'orca terminal-daemon legacy list [--quiet-minutes <n>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'quiet-minutes'],
+    notes: [
+      'Shows each older daemon with its protocol version, pid, age, terminals, agents and child processes, and whether a reap would stop it, wait, or keep it.',
+      'A daemon is kept while any agent is attached to an app, has unread output, or a terminal is live. Otherwise its agents must have produced no new output for --quiet-minutes (default 15) before it is stopped.',
+      'Nothing is stopped by this command.'
+    ],
+    examples: ['orca terminal-daemon legacy list', 'orca terminal-daemon legacy list --json']
+  },
+  {
+    path: ['terminal-daemon', 'legacy', 'reap'],
+    destructive: true,
+    summary: 'Stop older terminal daemons that have no live agent turn, with their agent processes',
+    usage: 'orca terminal-daemon legacy reap --yes [--quiet-minutes <n>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'yes', 'quiet-minutes'],
+    notes: [
+      'Runs the same pass Orca runs on its own after startup and every few minutes. Run `orca terminal-daemon legacy list` first to see what it would stop.',
+      'A daemon with a live agent turn, an attached agent, unread output or a live terminal is left alone and checked again later, so running work is not lost.',
+      'Agents are closed through the daemon, never by signalling processes from outside it.'
+    ],
+    examples: ['orca terminal-daemon legacy reap --yes']
   }
 ]

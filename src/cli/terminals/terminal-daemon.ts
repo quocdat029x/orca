@@ -5,6 +5,12 @@ import {
 } from '../../shared/terminal/pty/native-process/pty-process-ceiling-state'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
+import {
+  formatLegacyDaemonList,
+  formatLegacyDaemonReap,
+  type LegacyDaemonListEntry,
+  type LegacyDaemonReapEntry
+} from './terminal-daemon-legacy-format'
 
 type SeveredDaemonStatus = {
   pid: number
@@ -70,7 +76,54 @@ export function formatSeveredDaemonStatus(result: SeveredStatusResult): string {
   ].join('\n')
 }
 
+const MAX_QUIET_MINUTES = 1440
+
+function getQuietMinutesParams(
+  flags: Map<string, string | boolean>
+): { quietMinutes: number } | undefined {
+  if (!flags.has('quiet-minutes')) {
+    return undefined
+  }
+  const raw = flags.get('quiet-minutes')
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `--quiet-minutes needs a whole number of minutes from 0 to ${MAX_QUIET_MINUTES}.`
+    )
+  }
+  const quietMinutes = Number(raw)
+  if (quietMinutes > MAX_QUIET_MINUTES) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `--quiet-minutes must be at most ${MAX_QUIET_MINUTES}, got ${raw}.`
+    )
+  }
+  return { quietMinutes }
+}
+
 export const TERMINAL_DAEMON_HANDLERS: Record<string, CommandHandler> = {
+  'terminal-daemon legacy list': async ({ client, json, flags }) => {
+    const params = getQuietMinutesParams(flags)
+    const result = await client.call<{ daemons: LegacyDaemonListEntry[] }>(
+      'terminalDaemon.legacyList',
+      params
+    )
+    printResult(result, json, (value) => formatLegacyDaemonList(value.daemons))
+  },
+  'terminal-daemon legacy reap': async ({ client, json, flags }) => {
+    const params = getQuietMinutesParams(flags)
+    if (flags.get('yes') !== true) {
+      throw new RuntimeClientError(
+        'confirmation_required',
+        'Reaping closes the agents of older terminal daemons that have no live turn and stops those daemons. Run `orca terminal-daemon legacy list` first to see what it would stop, then re-run with --yes to confirm.'
+      )
+    }
+    const result = await client.call<{ outcomes: LegacyDaemonReapEntry[] }>(
+      'terminalDaemon.legacyReap',
+      params
+    )
+    printResult(result, json, (value) => formatLegacyDaemonReap(value.outcomes))
+  },
   'terminal-daemon status': async ({ client, json }) => {
     const result = await client.call<SeveredStatusResult>('terminalDaemon.severedStatus')
     printResult(result, json, formatSeveredDaemonStatus)

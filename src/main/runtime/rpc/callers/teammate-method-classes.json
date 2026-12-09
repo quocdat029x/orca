@@ -1254,6 +1254,8 @@
     "terminal.getAutoRestoreFit",
     "terminal.setAutoRestoreFit",
     "terminal.subscribeClaudeAgentViews",
+    "terminalDaemon.legacyList",
+    "terminalDaemon.legacyReap",
     "terminalDaemon.limit",
     "terminalDaemon.restartSevered",
     "terminalDaemon.setLimit",

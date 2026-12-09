@@ -233,7 +233,13 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   },
   {
     name: 'diagnostics',
-    keys: ['diagnostics memory', 'terminal-daemon status', 'terminal-daemon restart'],
+    keys: [
+      'diagnostics memory',
+      'terminal-daemon status',
+      'terminal-daemon restart',
+      'terminal-daemon legacy list',
+      'terminal-daemon legacy reap'
+    ],
     load: async () => (await import('../diagnostics/diagnostics.js')).DIAGNOSTICS_HANDLERS
   },
   {

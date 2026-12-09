@@ -15,6 +15,10 @@ import {
 import { readDaemonPidRecord as readDaemonPidRecordAt } from '../../endpoint/identity/daemon-endpoint-incarnation'
 import type { ParsedDaemonPid } from '../../endpoint/identity/daemon-pid-file-parse'
 import { shutdownLazyRelayClient } from '../../provider-relay/lazy-relay-daemon-host'
+import {
+  startLegacyDaemonReaping,
+  stopLegacyDaemonReaping
+} from '../../legacy-reaper/legacy-daemon-reap-service'
 import type { DaemonClient } from '../../transport/client/daemon-client'
 import {
   getAllDaemonAdapters,
@@ -49,6 +53,7 @@ export function installDaemonProvider(
   replaceDaemonProvider(newAdapter)
   setLocalDaemonPidReader(() => readDaemonPidRecord()?.pid ?? null)
   setKnownLocalDaemonPidReader(getCurrentDaemonPid)
+  startLegacyDaemonReaping(getDaemonRuntimeDirPath())
 }
 
 export function getDaemonSpawner(): DaemonSpawner | null {
@@ -125,6 +130,7 @@ export function replaceDaemonProvider(newAdapter: DaemonProvider): void {
 
 // Preserve warm sessions and unclean history so crashes while Orca is closed remain recoverable.
 export async function disconnectDaemon(): Promise<void> {
+  stopLegacyDaemonReaping()
   await adapter?.disconnectOnly()
   adapter = null
   await shutdownLazyRelayClient()
@@ -132,6 +138,7 @@ export async function disconnectDaemon(): Promise<void> {
 
 /** Kill the daemon and all its sessions. Use for full cleanup only. */
 export async function shutdownDaemon(): Promise<void> {
+  stopLegacyDaemonReaping()
   let primaryRuntimeDir: string | null = null
   try {
     primaryRuntimeDir = getDaemonRuntimeDirPath()
